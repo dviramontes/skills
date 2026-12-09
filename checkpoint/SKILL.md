@@ -5,12 +5,6 @@ description: Save a checkpoint of the current work — stage all changes, commit
 
 # checkpoint
 
-Stage all changes, commit, then run the tests. In that order — the commit is the
-checkpoint; the test run tells you whether the checkpoint is green or red.
-
-`$ARGUMENTS`, when present, is the commit message. When absent, write a short one
-yourself from the staged diff.
-
 ## Steps
 
 1. **Show what's about to be committed.** Run `git status --short` and
@@ -43,8 +37,4 @@ yourself from the staged diff.
      just isn't green. Offer to help fix, then `git commit --amend` (or a follow-up
      checkpoint) once it's fixed. Don't silently paper over failures.
 
-## Notes
-
-- This commits to the current branch as-is; it does not push and does not open a PR.
-- Order is deliberate: **stage → commit → test**. The user wants the checkpoint
-  recorded first, then verified. Don't reorder to test-first.
+Commit on the current branch. Do not push or open a PR.
