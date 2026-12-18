@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfbfa; --fg:#1d1d1f; --muted:#6b6b70; --line:#e3e3e0; --accent:#2f6f4f; --code:#f0f0ec; --warn:#9a4b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161617; --fg:#ececec; --muted:#9a9aa0; --line:#2c2c2e; --accent:#6cc795; --code:#232325; --warn:#f0a35e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; overflow-wrap: anywhere; }
+  header { position: sticky; top: 0; background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--line); z-index: 1; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 10px; font-size: 13px; }
+  .sub.warn { color: var(--warn); }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; font-size:13px; color:var(--muted); flex-wrap: wrap; }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  h2.part { font-size: 20px; margin: 48px 0 0; padding-top: 12px; border-top: 2px solid var(--accent); scroll-margin-top: 110px; }
+  h3 { font-size: 17px; margin: 32px 0 8px; display:flex; gap:10px; align-items:baseline; }
+  .count { font-size: 12px; color: var(--muted); font-weight: normal; }
+  section.done h3 { color: var(--accent); }
+  .intro { color: var(--muted); margin: 0 0 8px; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  ul.checks label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .num { flex: none; min-width: 32px; font: 600 13px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); scroll-margin-top: 110px; }
+  input:checked ~ span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ul.checks small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  ul.checks textarea { display:block; width: calc(100% - 68px); margin: 6px 0 0 68px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg); background: transparent; border: 1px dashed transparent; border-radius: 4px; padding: 4px 6px; resize: vertical; }
+  ul.checks li:hover textarea, ul.checks textarea:focus, ul.checks textarea:not(:placeholder-shown) { border-color: var(--line); }
+  ul.checks textarea:placeholder-shown { height: 26px; }
+  #notes textarea { width: 100%; min-height: 140px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  strong { color: var(--warn); font-weight: 600; }
+  a { color: var(--accent); }
+  .ctx { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .ctx p { margin: 4px 0; }
+  .optional h3 { color: var(--muted); }
+</style>
+</head>
+<body>
+<main data-plan="{{SCOPE}}">
+  <header>
+    <h1>{{TITLE}}</h1>
+    <p class="sub">{{SOURCE_LINKS}} · <a href="#{{PART_ID}}">{{PART}}</a></p>
+    <p class="sub" id="storage" role="status">Checks and notes save in this browser, per origin (file path or host and port).</p>
+    <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0"><div id="fill"></div></div>
+    <div class="row">
+      <span id="summary"></span>
+      <span>
+        <button type="button" id="export">Copy as Markdown</button>
+        <button type="button" id="copy-state">Copy progress</button>
+        <button type="button" id="paste-state">Paste progress</button>
+        <button type="button" id="reset">Reset</button>
+      </span>
+    </div>
+  </header>
+
+  <div class="ctx">
+    <p><b>Goal:</b> {{OUTCOME}}</p>
+    <p><b>Out of scope:</b> {{OUT_OF_SCOPE}}</p>
+    <p><b>Done when:</b> {{DONE_WHEN}}</p>
+    <p class="intro"><strong>Status {{DATE}}:</strong> {{STATUS}}</p>
+  </div>
+
+  <h2 class="part" id="{{PART_ID}}">{{PART}}</h2>
+
+  <section data-group="{{GROUP_ID}}" data-part="{{PART}}">
+    <h3>{{GROUP_NUM}}. {{GROUP}} <span class="count"></span></h3>
+    <p class="intro">{{GROUP_INTRO}}</p>
+    <ul class="checks">
+      <li><label><input type="checkbox" data-id="{{TASK_ID}}"><b class="num" id="s{{NUM}}">{{NUM}}</b><span>{{PASS_CONDITION}}<small>{{DETAIL}}</small></span></label><textarea data-note="{{TASK_ID}}" placeholder="Notes…" rows="1"></textarea></li>
+    </ul>
+  </section>
+
+  <section class="optional" data-optional>
+    <h3>Optional follow-ups</h3>
+    <ul class="checks">
+      <li>{{FOLLOW_UP}}</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h3><label for="notes-text">Notes</label></h3>
+    <textarea id="notes-text" data-note="_general" placeholder="Findings, screenshots to take, follow-ups"></textarea>
+  </section>
+</main>
+<dialog id="manual-copy" aria-labelledby="copy-label">
+  <label id="copy-label" for="copy-text">Clipboard unavailable. Copy the selected text manually.</label>
+  <textarea id="copy-text" readonly rows="10" style="display:block;width:100%;margin:12px 0"></textarea>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script>
+  const main = document.querySelector("main")
+  const KEY = main.dataset.storageKey || "checklist:" + main.dataset.plan
+  const status = document.getElementById("storage")
+  const warn = (msg) => { status.classList.add("warn"); status.textContent = msg }
+
+  const empty = () => ({ checks: Object.create(null), notes: Object.create(null) })
+  const fields = (values, type) => {
+    if (!values || typeof values !== "object" || Array.isArray(values) ||
+        Object.values(values).some((value) => typeof value !== type)) {
+      throw new TypeError("Invalid progress fields")
+    }
+    return Object.assign(Object.create(null), values)
+  }
+  const parse = (text) => {
+    const raw = JSON.parse(text)
+    return {
+      checks: fields(Object.hasOwn(raw, "checks") ? raw.checks : raw.checked, "boolean"),
+      notes: fields(typeof raw.notes === "string" ? { _general: raw.notes } : raw.notes, "string")
+    }
+  }
+  const load = () => {
+    const legacy = main.dataset.legacyKey
+    const text = localStorage.getItem(KEY) ?? (legacy ? localStorage.getItem(legacy) : null)
+    return text === null ? empty() : parse(text)
+  }
+  let state = empty()
+  const savedMessage = status.textContent
+  let pending = null
+  let saving = false
+  const storageError = () => warn("Could not access saved progress. Copy progress before closing this page.")
+
+  const boxes = [...document.querySelectorAll('section[data-group] input[type="checkbox"][data-id]')]
+  const notes = [...document.querySelectorAll("textarea[data-note]")]
+  const bar = document.querySelector("[role=progressbar]")
+
+  const render = () => {
+    const done = boxes.filter((b) => b.checked).length
+    document.getElementById("fill").style.width = (boxes.length ? (100 * done) / boxes.length : 0) + "%"
+    bar.setAttribute("aria-valuemax", boxes.length)
+    bar.setAttribute("aria-valuenow", done)
+    document.getElementById("summary").textContent = done + " of " + boxes.length + " done"
+    document.querySelectorAll("section[data-group]").forEach((s) => {
+      const bs = [...s.querySelectorAll("input[data-id]")]
+      const d = bs.filter((b) => b.checked).length
+      s.querySelector(".count").textContent = d + "/" + bs.length
+      s.classList.toggle("done", bs.length > 0 && d === bs.length)
+    })
+  }
+
+  const apply = () => {
+    boxes.forEach((b) => (b.checked = !!state.checks[b.dataset.id]))
+    notes.forEach((t) => (t.value = state.notes[t.dataset.note] || ""))
+    render()
+  }
+
+  const withWriteLock = (write) => {
+    if (navigator.locks) return navigator.locks.request(KEY, write)
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("checklist-write-locks", 1)
+      request.onupgradeneeded = () => request.result.createObjectStore("locks")
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        try {
+          const tx = db.transaction("locks", "readwrite")
+          tx.onabort = () => reject(tx.error)
+          tx.oncomplete = () => resolve()
+          tx.objectStore("locks").get(KEY).onsuccess = () => {
+            try { write() } catch (error) { reject(error) }
+          }
+        } catch (error) { reject(error) }
+        finally { db.close() }
+      }
+    })
+  }
+  const replacement = ({ before, retry }) => {
+    const next = empty()
+    Object.assign(next.checks, state.checks)
+    Object.assign(next.notes, state.notes)
+    if (!retry) return next
+
+    // A delayed reset or import must preserve changes saved since the failed attempt.
+    const current = load()
+    for (const group of ["checks", "notes"]) {
+      const previous = before[group]
+      const now = current[group]
+      for (const id of new Set([...Object.keys(previous), ...Object.keys(now)])) {
+        if (previous[id] === now[id]) continue
+        if (Object.hasOwn(now, id)) next[group][id] = now[id]
+        else delete next[group][id]
+      }
+    }
+    return next
+  }
+  const write = () => {
+    const next = pending.before ? replacement(pending) : load()
+    Object.assign(next.checks, pending.checks)
+    Object.assign(next.notes, pending.notes)
+    localStorage.setItem(KEY, JSON.stringify(next))
+    pending = null
+  }
+  const sync = async () => {
+    if (saving) return
+    saving = true
+    try {
+      while (pending) await withWriteLock(write)
+      state = load()
+      status.classList.remove("warn")
+      status.textContent = savedMessage
+    } catch {
+      if (pending?.before) pending.retry = true
+      storageError()
+    }
+    finally { saving = false }
+    apply()
+  }
+  const replace = (progress) => {
+    pending = { ...empty(), before: state }
+    state = progress
+    apply()
+    sync()
+  }
+  const edit = (group, id, value) => {
+    pending ??= empty()
+    pending[group][id] = value
+    state[group][id] = value
+    if (group === "checks") render()
+    sync()
+  }
+  boxes.forEach((b) => b.addEventListener("change", () => edit("checks", b.dataset.id, b.checked)))
+  notes.forEach((t) => t.addEventListener("input", () => edit("notes", t.dataset.note, t.value)))
+  window.addEventListener("storage", (e) => { if (e.key === KEY) sync() })
+  window.addEventListener("focus", () => { if (pending) sync() })
+
+  const flash = (id, text) => {
+    const btn = document.getElementById(id); const was = btn.textContent
+    btn.textContent = text; setTimeout(() => (btn.textContent = was), 1200)
+  }
+
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("Clear all checkboxes and notes?")) return
+    replace(empty())
+  })
+
+  const copy = async (id, text) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      flash(id, "Copied")
+    } catch {
+      const field = document.getElementById("copy-text")
+      field.value = text
+      document.getElementById("manual-copy").showModal()
+      field.select()
+    }
+  }
+  document.getElementById("copy-state").addEventListener("click", () => copy("copy-state", JSON.stringify(state)))
+
+  document.getElementById("paste-state").addEventListener("click", () => {
+    const text = prompt("Paste progress copied from another tab or origin. This replaces the progress here.")
+    if (!text) return
+    try {
+      replace(parse(text))
+      flash("paste-state", "Loaded")
+    } catch { alert("That isn't progress JSON. Nothing changed.") }
+  })
+
+  document.getElementById("export").addEventListener("click", async () => {
+    const md = [...document.querySelectorAll("section[data-group]")].map((s) => {
+      const title = s.querySelector("h3").textContent.replace(/\s*\d+\/\d+\s*$/, "").trim()
+      const head = "## " + (s.dataset.part ? s.dataset.part + " · " : "") + title
+      const items = [...s.querySelectorAll("li")].map((li) => {
+        const b = li.querySelector("input[data-id]")
+        const num = li.querySelector(".num")?.textContent || ""
+        const text = li.querySelector("span").innerText.replace(/\s+/g, " ").trim()
+        const note = (state.notes[b.dataset.id] || "").trim()
+        return "- [" + (b.checked ? "x" : " ") + "] " + (num ? num + " " : "") + text + (note ? "\n  - " + note.replace(/\n/g, "\n    ") : "")
+      })
+      return [head, ...items].join("\n")
+    })
+    const general = (state.notes._general || "").trim()
+    if (general) md.push("## Notes\n" + general)
+    await copy("export", "# " + document.querySelector("h1").textContent.trim() + "\n\n" + md.join("\n\n"))
+  })
+
+  sync()
+</script>
+</body>
+</html>

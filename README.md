@@ -9,6 +9,7 @@ A small collection of reusable skills for coding agents.
 | `announce-changes` | Draft a team-facing product change announcement. |
 | `apply-feedback` | Apply GitHub pull-request review feedback locally. |
 | `cavecrew` | Decide when to delegate work to compact subagents. |
+| `checklist` | Generate or refresh an interactive HTML checklist with saved progress and notes. |
 | `checkpoint` | Stage and commit work, then run tests. |
 | `commit-and-push` | Run project checks, commit, and push. |
 | `compress` | Shorten memory files while preserving code and structure. |
